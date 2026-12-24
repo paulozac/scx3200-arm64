@@ -7,7 +7,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -16,6 +15,7 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf16"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -26,11 +26,12 @@ import (
 )
 
 const (
-	background = "scx3200-fundo.exe"
-	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
-	runValue   = "SCX3200"
-	ruleName   = "SCX3200-Scanner"
-	printURL   = "http://127.0.0.1:631/ipp/print"
+	background   = "scx3200-fundo.exe"
+	runKey       = `Software\Microsoft\Windows\CurrentVersion\Run`
+	runValue     = "SCX3200"
+	ruleName     = "SCX3200-Scanner"
+	shortcutName = "SCX-3200.lnk"
+	printURL     = "http://127.0.0.1:631/ipp/print"
 	// same value as guidOwn in internal/usb
 	scannerGUID = "{7d1c3f52-3b0e-4c58-9a41-5cf8320004e8}"
 )
@@ -40,6 +41,15 @@ func init() {
 	commands["uninstall"] = uninstall
 	commands["fix-scanner"] = fixScanner
 	afterDiagnose = systemView
+	windowed = func() bool {
+		var h windows.Handle
+		if windows.GetModuleHandleEx(0, nil, &h) != nil {
+			return false
+		}
+		base := *(*unsafe.Pointer)(unsafe.Pointer(&h))
+		pe := *(*int32)(unsafe.Add(base, 0x3c))
+		return *(*uint16)(unsafe.Add(base, int(pe)+4+20+68)) == windowSubsystem
+	}
 }
 
 func appDir() (string, error) {
@@ -50,31 +60,35 @@ func appDir() (string, error) {
 	return filepath.Join(d, "SCX3200"), nil
 }
 
-func copyFile(from, to string) error {
-	in, err := os.Open(from)
-	if err != nil {
-		return err
+// place writes a copy of this program for the terminal or for windows. Windows
+// can hold the old file for a while after the program has ended.
+func place(from, to string, subsystem uint16) error {
+	if strings.EqualFold(from, to) {
+		return nil
 	}
-	defer in.Close()
-	out, err := os.Create(to)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(out, in)
-	return errors.Join(err, out.Close())
-}
-
-// windowless writes a copy of the program that opens no console window: the
-// same file with the PE subsystem field changed from console (3) to GUI (2).
-func windowless(from, to string) error {
 	b, err := os.ReadFile(from)
 	if err != nil {
 		return err
 	}
-	if err := setGUI(b); err != nil {
+	if err := setSubsystem(b, subsystem); err != nil {
 		return err
 	}
-	return os.WriteFile(to, b, 0o755)
+	for i := 0; ; i++ {
+		if err = os.WriteFile(to, b, 0o755); err == nil {
+			return nil
+		}
+		if i == 20 {
+			return fmt.Errorf(lang.T("the old version is still open, close it and try again: %w", "a versão antiga ainda está aberta, feche e tente de novo: %w"), err)
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+// shortcut puts the window in the Start menu.
+func shortcut(target string) error {
+	q := func(s string) string { return strings.ReplaceAll(s, "'", "''") }
+	_, err := powershell("$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Programs') + '\\" + shortcutName + "'); $s.TargetPath = '" + q(target) + "'; $s.WorkingDirectory = '" + q(filepath.Dir(target)) + "'; $s.Save()")
+	return err
 }
 
 func encoded(script string) string {
@@ -118,7 +132,9 @@ func elevated(script string) (string, error) {
 }
 
 func stopBackground() {
-	exec.Command("taskkill.exe", "/f", "/im", background).Run()
+	c := exec.Command("taskkill.exe", "/f", "/im", background)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	c.Run()
 	time.Sleep(500 * time.Millisecond)
 }
 
@@ -145,25 +161,17 @@ func install(args []string) error {
 	if err != nil {
 		return err
 	}
-	from := filepath.Dir(self)
 	stopBackground()
-	if !strings.EqualFold(from, dir) {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
-		}
-		if err := copyFile(self, filepath.Join(dir, "scx3200.exe")); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for name, subsystem := range map[string]uint16{"scx3200.exe": consoleSubsystem, windowName: windowSubsystem, background: windowSubsystem} {
+		if err := place(self, filepath.Join(dir, name), subsystem); err != nil {
 			return err
 		}
 	}
-	// Windows can hold the file for a while after the program has ended.
-	for i := 0; ; i++ {
-		if err = windowless(self, filepath.Join(dir, background)); err == nil {
-			break
-		}
-		if i == 20 {
-			return fmt.Errorf(lang.T("the old version is still running: %w", "a versão antiga ainda está aberta: %w"), err)
-		}
-		time.Sleep(500 * time.Millisecond)
+	if err := shortcut(filepath.Join(dir, windowName)); err != nil {
+		fmt.Println(lang.T("The Start menu shortcut was not made:", "O atalho no menu Iniciar não foi criado:"), err)
 	}
 	bg, logFile := filepath.Join(dir, background), filepath.Join(dir, "scx3200.log")
 	cmd := []string{lang.T("serve", "servir"), "-log", logFile}
@@ -258,7 +266,8 @@ func uninstall([]string) error {
 		k.Close()
 	}
 	_, err = elevated(`Get-Printer | Where-Object { $_.Name -like '*SCX-3200*' -and $_.DriverName -like 'Microsoft IPP*' } | Remove-Printer -ErrorAction Stop; Remove-NetFirewallRule -Name '` + ruleName + `' -ErrorAction SilentlyContinue`)
-	for _, f := range []string{"scx3200.exe", background, "scx3200.log", "scx3200.log.old"} {
+	powershell("Remove-Item -ErrorAction SilentlyContinue -LiteralPath ([Environment]::GetFolderPath('Programs') + '\\" + shortcutName + "')")
+	for _, f := range []string{"scx3200.exe", windowName, background, "scx3200.log", "scx3200.log.old"} {
 		os.Remove(filepath.Join(dir, f)) // the running copy stays; harmless
 	}
 	os.Remove(dir)

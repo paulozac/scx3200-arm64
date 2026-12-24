@@ -6,7 +6,7 @@ Imprime e digitaliza com uma Samsung SCX-3200 ligada por USB a um computador com
 
 Este é um projeto independente. Não é feito nem apoiado pela Samsung, pela HP ou pela Microsoft.
 
-**[Baixar SCX3200-ARM64.zip](../../raw/main/download/SCX3200-ARM64.zip)** (versão 0.2.0)
+**[Baixar SCX3200-ARM64.zip](../../raw/main/download/SCX3200-ARM64.zip)** (versão 0.3.1)
 
 ## O que ele faz
 
@@ -31,6 +31,11 @@ Este é um projeto independente. Não é feito nem apoiado pela Samsung, pela HP
 - Uma página simples no navegador, em http://127.0.0.1:631/, digitaliza sem nenhum outro programa. Ela existe em português e inglês.
 - Também atende por eSCL a programas como o NAPS2 (não testado) e funciona pela linha de comando.
 
+**Uma janela para tudo**
+
+- Botões para instalar, digitalizar, imprimir uma imagem ou a página de teste, ver o que está errado e remover o programa. O idioma, português ou inglês, é escolhido em uma lista.
+- As mesmas funções existem como comandos do terminal.
+
 **Privacidade**
 
 - Nada sai do computador: não há conta, nuvem nem telemetria.
@@ -53,33 +58,33 @@ O programa não tem assinatura digital, então o SmartScreen pode mostrar um avi
 ### 1. A impressora
 
 1. Baixe o zip, clique nele com o botão direito e escolha **Extrair tudo**.
-2. Abra a pasta **Portugues** e clique duas vezes em **1-instalar**.
+2. Clique duas vezes em **SCX-3200** e aperte **1. Instalar a impressora**.
 3. Aceite quando o Windows pedir permissão de administrador. Ele pede até duas vezes: para uma regra de firewall que impede outros aparelhos de usar o scanner e para adicionar a impressora.
 
-A impressora aparece no Windows como **Samsung SCX-3200 Series**.
+A impressora aparece no Windows como **Samsung SCX-3200 Series**, e o menu Iniciar ganha o **SCX-3200**, que abre a mesma janela.
 
 ### 2. O scanner
 
-O Windows não tem driver para a parte do scanner, então é preciso escolher o WinUSB, da Microsoft, à mão, uma vez só:
+O Windows não tem driver para a parte do scanner, então é preciso escolher o WinUSB, da Microsoft, à mão, uma vez só. Aperte **2. Ligar o scanner**: ele abre o Gerenciador de Dispositivos e mostra estes passos.
 
-1. Abra o **Gerenciador de Dispositivos** e ache a parte da SCX-3200 que está com aviso, em geral em **Outros dispositivos**.
+1. No **Gerenciador de Dispositivos**, ache a parte da SCX-3200 que está com aviso, em geral em **Outros dispositivos**.
 2. Abra **Propriedades > Detalhes > IDs de Hardware** e confira se aparece `VID_04E8&PID_3441&MI_00`. Se aparecer `MI_01`, é a impressora: não mexa nela.
 3. Clique com o botão direito e escolha **Atualizar driver > Procurar drivers no meu computador > Permitir que eu escolha em uma lista**.
 4. Escolha **Dispositivos de barramento serial universal** (não os *controladores*), depois **WinUsb Device**, e aceite o aviso.
-5. Na pasta **Portugues**, clique duas vezes em **2-ajustar-scanner** e aceite o pedido de administrador.
-6. Abra **Configurações > Bluetooth e dispositivos > Impressoras e scanners > Adicionar dispositivo**, espere aparecer **Samsung SCX-3200 Scanner** e clique em **Adicionar**.
+5. Aperte de novo **2. Ligar o scanner** e aceite o pedido de administrador.
+6. Aperte **3. Adicionar ao Windows**. Na página das Configurações que abrir, clique em **Adicionar dispositivo**, espere aparecer **Samsung SCX-3200 Scanner** e clique em **Adicionar**.
 
 Se você mudar o cabo USB de porta, pode ser preciso repetir os passos 1 a 5.
 
 ## Se algo der errado
 
 - **Nada imprime nem digitaliza, em geral depois de reiniciar:** desligue a máquina, espere 10 segundos e ligue de novo. Veja o problema conhecido abaixo.
-- **Para ver o que está errado:** clique duas vezes em **diagnostico**, na pasta **Portugues**. Deve aparecer `Impressora: OK` e `Scanner: OK`.
+- **Para ver o que está errado:** aperte **Diagnóstico**. Deve aparecer `Impressora: OK` e `Scanner: OK`.
 - **Se o Windows recusar a impressora:** em **Impressoras e scanners > Adicionar dispositivo > Adicionar manualmente**, escolha a opção de endereço IP ou nome do host, o tipo IPP e o endereço `http://127.0.0.1:631/ipp/print`.
-- **Se o scanner não aparecer em Adicionar dispositivo:** abra um terminal na pasta extraída e rode `.\scx3200.exe instalar -scanner proprio`, que anuncia o scanner de outra forma.
-- **O registro** fica em `%LOCALAPPDATA%\SCX3200\scx3200.log`. Ele guarda os nomes dos documentos impressos, então leia antes de mandar para alguém.
+- **Se o scanner não aparecer em Adicionar dispositivo:** abra um terminal na pasta **terminal** e rode `.\scx3200.exe instalar -scanner proprio`, que anuncia o scanner de outra forma.
+- **O registro:** aperte **Abrir o registro**. Ele guarda os nomes dos documentos impressos, então leia antes de mandar para alguém.
 
-Para remover tudo, clique duas vezes em **desinstalar**. Remova o scanner também nas Configurações e, se quiser a parte do scanner como era antes, desinstale o **WinUsb Device** no Gerenciador de Dispositivos.
+Para remover tudo, aperte **Desinstalar**. Remova o scanner também nas Configurações e, se quiser a parte do scanner como era antes, desinstale o **WinUsb Device** no Gerenciador de Dispositivos.
 
 ### Problema conhecido: a máquina pode travar depois de reiniciar
 
@@ -96,6 +101,7 @@ Em um notebook com Windows 11 ARM64 e uma SCX-3200, em dezembro de 2026:
 | Windows aceitar a impressora | 0.1.2 | Adicionada, com o Microsoft IPP Class Driver |
 | Scanner como dispositivo do Windows | 0.1.3 | Adicionado, com o driver eSCL do próprio Windows |
 | Uso no dia a dia | 0.1.3 ou 0.1.4 | O dono diz que funciona bem |
+| Janela com botões | 0.3.0 | O dono diz que funciona |
 
 Sem a máquina:
 
@@ -104,13 +110,14 @@ Sem a máquina:
 | Dados da impressora | Comparados com os do SpliX em 14 tamanhos de papel | Iguais, byte a byte |
 | Impressora IPP | ipptool do CUPS e um PDF impresso pelo CUPS sem driver | Teste IPP/1.1 sem falhas. O teste IPP Everywhere não passa por completo |
 | Protocolo do scanner | SANE e este programa contra o mesmo scanner simulado | Imagens iguais, em cores a 75 dpi |
+| Janela | Wine no Linux: todos os textos, o diagnóstico e uma digitalização com o scanner simulado | Funciona. A instalação não foi tentada nele |
 | Scanner de rede | Achado e usado pelo sane-airscan do Linux, com o scanner simulado | Funciona |
 
-**Não testado na máquina real:** a própria versão 0.2.0, que traz o inglês, os arquivos de clique duplo e uma página nova; reiniciar com a 0.1.4 ou mais nova; um trabalho esperando a máquina ser ligada; destravar uma máquina travada; o desinstalador; digitalizar em outras resoluções, em cinza ou em preto e branco; papel diferente de A4; envelopes; NAPS2.
+**Não testado na máquina real:** a própria versão 0.3.1, que só troca o botão de idioma da 0.3.0 por uma lista; reiniciar com a 0.1.4 ou mais nova; um trabalho esperando a máquina ser ligada; destravar uma máquina travada; o desinstalador; digitalizar em outras resoluções, em cinza ou em preto e branco; papel diferente de A4; envelopes; NAPS2.
 
 ## Comandos
 
-Abra um terminal na pasta extraída. Cada comando existe em português e em inglês, e o nome usado define o idioma da resposta.
+Abra um terminal na pasta **terminal**. Cada comando existe em português e em inglês, e o nome usado define o idioma da resposta.
 
 | Português | Inglês | O que faz |
 |---|---|---|
@@ -140,11 +147,11 @@ digitalização do Windows
 scx3200, porta 8632 -> protocolo de scanner da Samsung -> winusb.sys -> scanner
 ```
 
-É um programa só, em Go, que roda na sua conta de usuário e liga quando você entra no Windows. Ele não instala nenhum driver de kernel: o `usbprint.sys` e o `winusb.sys` já vêm no Windows. A porta 631 só atende este computador. A porta 8632 também abre no endereço de rede, porque é por ele que o Windows chega a um scanner anunciado, mas a regra de firewall e o próprio programa recusam os outros aparelhos.
+É um programa só, em Go, em uma versão com janela e uma para o terminal, que roda na sua conta de usuário e liga quando você entra no Windows. Ele não instala nenhum driver de kernel: o `usbprint.sys` e o `winusb.sys` já vêm no Windows. A porta 631 só atende este computador. A porta 8632 também abre no endereço de rede, porque é por ele que o Windows chega a um scanner anunciado, mas a regra de firewall e o próprio programa recusam os outros aparelhos.
 
 ## Compilar
 
-Com o Go 1.26 ou mais novo: `./build.sh` cria `dist/scx3200.exe`, `./package.sh` cria o zip, e `go test ./...` roda os testes.
+Com o Go 1.26 ou mais novo: `./build.sh` cria os dois programas em `dist/`, `./package.sh` cria o zip, e `go test ./...` roda os testes.
 
 ## Licença e créditos
 

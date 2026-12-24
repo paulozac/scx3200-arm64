@@ -34,6 +34,12 @@ import (
 
 var version = "dev"
 
+// windowed tells the program with a window from the one for the terminal; they
+// are the same file but for a mark in its header.
+var windowed = func() bool { return false }
+
+var openWindow = func() error { return nil }
+
 // commands is completed by install_windows.go.
 var commands = map[string]func([]string) error{
 	"diagnose": diagnose, "test": testPage, "print": printFile, "scan": scanFile, "serve": serve, "check": check,
@@ -96,6 +102,12 @@ func main() {
 		os.Exit(code)
 	}
 	if len(os.Args) < 2 {
+		if windowed() {
+			if err := openWindow(); err != nil {
+				os.Exit(1)
+			}
+			return
+		}
 		usage(2)
 	}
 	// The name of the command sets the language of everything it prints.
@@ -190,7 +202,7 @@ func scanFile(args []string) error {
 	fs := flag.NewFlagSet("scan", flag.ExitOnError)
 	dpi := fs.Int("dpi", 300, lang.T("resolution", "resolução"))
 	mode := text(fs, "mode", "modo", "color", "color, gray, lineart")
-	fake := text(fs, "simulator", "simulador", "", lang.T("TCP address of a simulated scanner", "endereço TCP de um scanner simulado"))
+	fake := text(fs, "simulator", "simulador", os.Getenv("SCX3200_SIMULATOR"), lang.T("TCP address of a simulated scanner", "endereço TCP de um scanner simulado"))
 	fs.Parse(args)
 	m, ok := map[string]scan.Mode{"color": scan.Color, "gray": scan.Gray, "lineart": scan.Lineart}[*mode]
 	if !ok || fs.NArg() != 1 {
@@ -324,7 +336,7 @@ func serve(args []string) error {
 	portNr := number(fs, "port", "porta", 631, lang.T("TCP port, this computer only", "porta TCP, só neste computador"))
 	logFile := fs.String("log", "", lang.T("write the log to this file", "grava o registro neste arquivo"))
 	dir := text(fs, "to", "para", "", lang.T("write jobs to DIR instead of printing", "grava os trabalhos em DIR em vez de imprimir"))
-	fake := text(fs, "simulator", "simulador", "", lang.T("TCP address of a simulated scanner", "endereço TCP de um scanner simulado"))
+	fake := text(fs, "simulator", "simulador", os.Getenv("SCX3200_SIMULATOR"), lang.T("TCP address of a simulated scanner", "endereço TCP de um scanner simulado"))
 	device := fs.String("scanner", "", lang.T("announce the scanner to Windows: auto, windows or own", "anuncia o scanner para o Windows: auto, windows ou proprio"))
 	fs.Parse(args)
 

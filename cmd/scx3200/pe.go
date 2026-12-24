@@ -5,9 +5,15 @@ import (
 	"errors"
 )
 
-// setGUI changes a console PE image into a windowless one, in place.
-func setGUI(b []byte) error {
-	bad := errors.New("programa com formato inesperado")
+// Subsystems in the PE header: they decide whether a program gets a console.
+const (
+	windowSubsystem  = 2
+	consoleSubsystem = 3
+)
+
+// setSubsystem turns a console PE image into a windowed one or back, in place.
+func setSubsystem(b []byte, to uint16) error {
+	bad := errors.New("unexpected program format")
 	if len(b) < 0x40 || string(b[:2]) != "MZ" {
 		return bad
 	}
@@ -16,12 +22,10 @@ func setGUI(b []byte) error {
 	if pe < 0 || pe+subsystem+2 > len(b) || string(b[pe:pe+4]) != "PE\x00\x00" || binary.LittleEndian.Uint16(b[pe+24:]) != 0x20b {
 		return bad
 	}
-	switch s := b[pe+subsystem:]; binary.LittleEndian.Uint16(s) {
-	case 2:
-	case 3:
-		binary.LittleEndian.PutUint16(s, 2)
-	default:
+	s := b[pe+subsystem:]
+	if now := binary.LittleEndian.Uint16(s); now != windowSubsystem && now != consoleSubsystem {
 		return bad
 	}
+	binary.LittleEndian.PutUint16(s, to)
 	return nil
 }
