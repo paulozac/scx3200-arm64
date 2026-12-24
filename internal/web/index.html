@@ -1,0 +1,34 @@
+<!doctype html><html lang="{{.T.tag}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samsung SCX-3200</title><link rel="icon" href="/icon.png">
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+body{max-width:44rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.4rem}h2{font-size:1.05rem;margin-top:2rem}
+form{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}label{display:grid;gap:.25rem;font-size:.9rem}
+select,button{font:inherit;padding:.4rem .7rem}button{cursor:pointer}
+#out img{max-width:100%;border:1px solid #8886;margin-top:1rem}
+.error{color:#c0392b}td{padding:.2rem 1rem .2rem 0}
+</style>
+<nav><a href="/?lang=en">English</a> | <a href="/?lang=pt">Português</a></nav>
+<h1>Samsung SCX-3200</h1>
+<p>{{.T.printer}}: {{.Printer}}<br>Scanner: {{.Scanner}}</p>
+<h2>{{.T.scan}}</h2>
+<form id="f">
+<label>{{.T.mode}}<select name="mode"><option value="color">{{.T.color}}</option><option value="gray">{{.T.gray}}</option><option value="lineart">{{.T.lineart}}</option></select></label>
+<label>{{.T.resolution}}<select name="dpi"><option>75</option><option>150</option><option selected>300</option><option>600</option></select></label>
+<label>{{.T.format}}<select name="format"><option value="pdf">PDF</option><option value="jpeg">JPEG</option><option value="png">PNG</option></select></label>
+<button>{{.T.scan}}</button></form>
+<p id="msg" role="status"></p><div id="out"></div>
+<h2>{{.T.recent}}</h2>
+{{if .Jobs}}<table>{{range .Jobs}}<tr><td>{{.ID}}</td><td>{{.Name}}</td><td>{{.Pages}} {{$.T.pages}}</td><td>{{.State}}</td></tr>{{end}}</table>{{else}}<p>{{.T.none}}</p>{{end}}
+<form method="post" action="/test?lang={{.Lang}}"><button>{{.T.test}}</button></form>
+<script>
+const f=document.getElementById('f'),m=document.getElementById('msg'),o=document.getElementById('out');
+f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;m.className='';m.textContent={{.T.busy}};o.replaceChildren();
+try{const r=await fetch('/scan',{method:'POST',body:new URLSearchParams(new FormData(f))});
+if(!r.ok)throw new Error(await r.text());
+const u=URL.createObjectURL(await r.blob()),n=/filename="(.+)"/.exec(r.headers.get('Content-Disposition'))[1];
+const a=Object.assign(document.createElement('a'),{href:u,download:n,textContent:{{.T.save}}+n});o.append(a);
+if(!n.endsWith('.pdf'))o.append(document.createElement('br'),Object.assign(new Image,{src:u,alt:{{.T.image}}}));
+m.textContent={{.T.done}};}catch(x){m.className='error';m.textContent={{index .T "failed-scan"}}+x.message}b.disabled=false}
+</script></html>
